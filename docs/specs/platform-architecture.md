@@ -38,13 +38,35 @@ See: [ADR-0006](../adr/0006-tenants-bring-own-carrier-contracts.md), [ADR-0010](
 
 ### Rate cards
 
-See: [ADR-0011](../adr/0011-rate-cards-collections-and-markup.md)
+See: [ADR-0011](../adr/0011-rate-cards-collections-and-markup.md), [ADR-0012](../adr/0012-stable-head-immutable-revisions-events.md)
 
-- Pricing covers worldwide lanes. Each tenant defines one or more ship-from origins. A collection is one vendor, service, package type, and origin price table.
+- Pricing covers worldwide lanes. Each tenant defines one or more ship-from origins. A **rate card** (collection) is one vendor, service, package type, and origin price table made of immutable published **rates**.
 - Groups bundle collections so operators assign prices to customers in batch.
-- Rows price destinations as a fixed total, a per-kilogram band, or a markup percentage over the cheapest applicable credential rate.
+- Rates price destinations as a fixed total, a per-kilogram band, or a markup percentage over the cheapest applicable credential rate.
 - There is no stored export/import delivery type.
-- Details live in [rate-cards](rate-cards.md).
+- Details live in [rate-cards](rate-cards.md). Versioning rules live in [domain-versioning](domain-versioning.md).
+
+### Shipments
+
+See: [ADR-0014](../adr/0014-shipment-aggregate-and-splits.md)
+
+- A shipment (send) is a tenant-scoped aggregate with status, snapshots, events, and commercial pins to rate and PSS revisions.
+- Splits create child shipments under a parent id.
+- Details live in [shipments](shipments.md).
+
+### PSS
+
+See: [ADR-0013](../adr/0013-pss-scoped-by-origin-not-delivery-type.md)
+
+- Peak / demand season surcharge schedules are keyed by origin, destination, vendor, and service — not delivery type.
+- Details live in [pss](pss.md).
+
+### Domain versioning
+
+See: [ADR-0012](../adr/0012-stable-head-immutable-revisions-events.md)
+
+- Publishable catalogs and bookable aggregates use a stable head, immutable revisions or snapshots, and append-only events. Full event sourcing is not the system of record.
+- Details live in [domain-versioning](domain-versioning.md).
 
 ### Data
 
@@ -95,6 +117,7 @@ The web app and the worker live in this monorepo and import the domain package. 
 
 - Carrier HTTP clients live under `apps/dashboard-nextjs/src/integration/{dhl,ups,fedex}` and are only called from carrier adapters under `src/svc/carriers`.
 - Rate card matching and fixed/per-kilogram pricing are pure functions under `src/svc/rate-cards`. Markup pricing calls the carrier adapters with the tenant's applicable credentials and multiplies the cheapest total by one plus the row markup.
+- Publish, pin, and domain-event writes for rate cards, PSS, and shipments follow [domain-versioning](domain-versioning.md) once those tables exist; long-running imports and surcharge updates stay on the worker.
 
 ### Jobs
 

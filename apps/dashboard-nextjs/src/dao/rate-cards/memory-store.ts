@@ -16,11 +16,19 @@ import type {
   ShippingOriginRow,
 } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), ".data");
-const DATA_FILE = path.join(DATA_DIR, "rate-cards.json");
+function dataFilePath() {
+  return (
+    process.env.RATE_CARD_DATA_FILE ||
+    path.join(process.cwd(), ".data", "rate-cards.json")
+  );
+}
 
 function now() {
   return new Date().toISOString();
+}
+
+function shouldSeed() {
+  return process.env.RATE_CARD_NO_SEED !== "1";
 }
 
 function emptySnapshot(): RateCardStoreSnapshot {
@@ -137,11 +145,13 @@ let writeChain: Promise<void> = Promise.resolve();
 
 async function load(): Promise<RateCardStoreSnapshot> {
   if (cache) return cache;
+  const file = dataFilePath();
   try {
-    const raw = await readFile(DATA_FILE, "utf8");
-    cache = seed({ ...emptySnapshot(), ...JSON.parse(raw) });
+    const raw = await readFile(file, "utf8");
+    const parsed = { ...emptySnapshot(), ...JSON.parse(raw) } as RateCardStoreSnapshot;
+    cache = shouldSeed() ? seed(parsed) : parsed;
   } catch {
-    cache = seed(emptySnapshot());
+    cache = shouldSeed() ? seed(emptySnapshot()) : emptySnapshot();
     await persist();
   }
   return cache!;
@@ -150,11 +160,21 @@ async function load(): Promise<RateCardStoreSnapshot> {
 function persist() {
   const snapshot = cache;
   if (!snapshot) return writeChain;
+  const file = dataFilePath();
   writeChain = writeChain.then(async () => {
-    await mkdir(DATA_DIR, { recursive: true });
-    await writeFile(DATA_FILE, JSON.stringify(snapshot, null, 2), "utf8");
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, JSON.stringify(snapshot, null, 2), "utf8");
   });
   return writeChain;
+}
+
+/** Test helper: wipe in-memory cache and optional on-disk file. */
+export async function resetRateCardMemoryStore(options?: {
+  seedLocal?: boolean;
+}) {
+  await writeChain;
+  cache = options?.seedLocal ? seed(emptySnapshot()) : emptySnapshot();
+  await persist();
 }
 
 export const rateCardMemoryStore = {

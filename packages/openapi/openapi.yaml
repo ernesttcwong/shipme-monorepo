@@ -1,0 +1,936 @@
+openapi: 3.1.0
+info:
+  title: zoi3 admin rate cards
+  version: 0.1.0
+  description: |
+    Tenant-scoped rate card management for local/public testing (v1).
+    Auth is not required yet; pass tenant via `x-tenant-id`, query `tenantId`,
+    body `tenantId`, or omit to use `DEFAULT_TENANT_ID` / `local`.
+servers:
+  - url: http://127.0.0.1:3000
+    description: Local Next.js
+tags:
+  - name: origins
+  - name: groups
+  - name: collections
+  - name: rates
+  - name: revisions
+  - name: assignments
+  - name: quote
+  - name: events
+paths:
+  /api/admin/rate-cards/origins:
+    get:
+      tags: [origins]
+      operationId: listShippingOrigins
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/TenantQuery"
+      responses:
+        "200":
+          description: Origins for the tenant
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [origins]
+                    properties:
+                      origins:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ShippingOrigin"
+        "400":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [origins]
+      operationId: upsertShippingOrigin
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertOriginRequest"
+      responses:
+        "200":
+          description: Saved origin
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [origin]
+                    properties:
+                      origin:
+                        $ref: "#/components/schemas/ShippingOrigin"
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /api/admin/rate-cards/groups:
+    get:
+      tags: [groups]
+      operationId: listRateCardGroups
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/TenantQuery"
+      responses:
+        "200":
+          description: Groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [groups]
+                    properties:
+                      groups:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/RateCardGroup"
+        "400":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [groups]
+      operationId: upsertRateCardGroup
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertGroupRequest"
+      responses:
+        "200":
+          description: Saved group
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [group]
+                    properties:
+                      group:
+                        $ref: "#/components/schemas/RateCardGroup"
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /api/admin/rate-cards/groups/{groupId}/members:
+    get:
+      tags: [groups]
+      operationId: listRateCardGroupMembers
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/TenantQuery"
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Group members
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [members]
+                    properties:
+                      members:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/GroupMember"
+
+  /api/admin/rate-cards/collections:
+    get:
+      tags: [collections]
+      operationId: listRateCardCollections
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/TenantQuery"
+        - name: originId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Collections
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [collections]
+                    properties:
+                      collections:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/RateCardCollection"
+    put:
+      tags: [collections]
+      operationId: upsertRateCardCollection
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertCollectionRequest"
+      responses:
+        "200":
+          description: Saved collection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [collection]
+                    properties:
+                      collection:
+                        $ref: "#/components/schemas/RateCardCollection"
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /api/admin/rate-cards/collections/{collectionId}/rows:
+    get:
+      tags: [rates]
+      operationId: listRateCardRows
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/TenantQuery"
+        - name: collectionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: source
+          in: query
+          description: draft (editable) or active (published revision)
+          schema:
+            type: string
+            enum: [draft, active]
+            default: draft
+        - name: revisionId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Rate rows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [rows]
+                    properties:
+                      rows:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/RateRow"
+                      source:
+                        type: string
+                        enum: [draft, active, revision]
+        "404":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [rates]
+      operationId: replaceRateCardRows
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - name: collectionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplaceRowsRequest"
+      responses:
+        "200":
+          description: Saved draft rows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [rows]
+                    properties:
+                      rows:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/RateRow"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/admin/rate-cards/collections/{collectionId}/publish:
+    post:
+      tags: [revisions]
+      operationId: publishRateCardCollection
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - name: collectionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tenantId:
+                  type: string
+                publishedBy:
+                  type: string
+                  nullable: true
+      responses:
+        "200":
+          description: New immutable revision
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PublishResult"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/admin/rate-cards/collections/{collectionId}/revisions:
+    get:
+      tags: [revisions]
+      operationId: listRateCardRevisions
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/TenantQuery"
+        - name: collectionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Publish history
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [revisions]
+                    properties:
+                      revisions:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Revision"
+
+  /api/admin/rate-cards/assign:
+    post:
+      tags: [assignments]
+      operationId: assignRateCardGroup
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignGroupRequest"
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [collectionIds]
+                    properties:
+                      collectionIds:
+                        type: array
+                        items:
+                          type: string
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /api/admin/rate-cards/unassign:
+    post:
+      tags: [assignments]
+      operationId: unassignRateCardGroup
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignGroupRequest"
+      responses:
+        "200":
+          description: Unassigned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [ok]
+                    properties:
+                      ok:
+                        type: boolean
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /api/admin/rate-cards/quote:
+    post:
+      tags: [quote]
+      operationId: quoteRateCard
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequest"
+      responses:
+        "200":
+          description: Matched quote
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/QuoteResult"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /api/admin/rate-cards/events:
+    get:
+      tags: [events]
+      operationId: listDomainEvents
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/TenantQuery"
+        - name: resourceId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Domain events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [events]
+                    properties:
+                      events:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/DomainEvent"
+
+components:
+  parameters:
+    TenantHeader:
+      name: x-tenant-id
+      in: header
+      required: false
+      schema:
+        type: string
+        default: local
+    TenantQuery:
+      name: tenantId
+      in: query
+      required: false
+      schema:
+        type: string
+
+  responses:
+    Error:
+      description: Application error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+
+  schemas:
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+
+    PricingKind:
+      type: string
+      enum: [fixed, per_kg, markup]
+
+    DestCodeType:
+      type: string
+      enum: [country_alpha_2, zone]
+
+    CollectionType:
+      type: string
+      enum: [freight, total]
+
+    ShippingOrigin:
+      type: object
+      required:
+        - tenant_id
+        - origin_id
+        - name
+        - country_code
+        - is_default
+      properties:
+        id:
+          type: string
+        tenant_id:
+          type: string
+        origin_id:
+          type: string
+        name:
+          type: string
+        country_code:
+          type: string
+        postal_code:
+          type: string
+        city:
+          type: string
+        state_code:
+          type: string
+          nullable: true
+        line1:
+          type: string
+        line2:
+          type: string
+          nullable: true
+        is_default:
+          type: boolean
+
+    RateCardGroup:
+      type: object
+      required: [tenant_id, group_id, name]
+      properties:
+        id:
+          type: string
+        tenant_id:
+          type: string
+        group_id:
+          type: string
+        name:
+          type: string
+        is_public:
+          type: boolean
+        is_draft:
+          type: boolean
+        collection_type:
+          $ref: "#/components/schemas/CollectionType"
+
+    GroupMember:
+      type: object
+      required: [tenant_id, group_id, collection_id, membership]
+      properties:
+        group_id:
+          type: string
+        collection_id:
+          type: string
+        membership:
+          type: string
+          enum: [owned, linked]
+
+    RateCardCollection:
+      type: object
+      required:
+        - tenant_id
+        - collection_id
+        - origin_id
+        - name
+        - vendor
+        - vendor_service
+      properties:
+        id:
+          type: string
+        tenant_id:
+          type: string
+        collection_id:
+          type: string
+        origin_id:
+          type: string
+        name:
+          type: string
+        vendor:
+          type: string
+        vendor_service:
+          type: string
+        collection_type:
+          $ref: "#/components/schemas/CollectionType"
+        package_type:
+          type: string
+          nullable: true
+        is_public:
+          type: boolean
+        active_revision_id:
+          type: string
+          nullable: true
+
+    RateRow:
+      type: object
+      required:
+        - pricing_kind
+        - weight_from
+        - dest_code
+        - dest_code_type
+      properties:
+        id:
+          type: string
+        rate_id:
+          type: string
+          description: Present on published rates
+        revision_id:
+          type: string
+        collection_id:
+          type: string
+        pricing_kind:
+          $ref: "#/components/schemas/PricingKind"
+        weight_from:
+          type: number
+        weight_till:
+          type: number
+          nullable: true
+        price_amt:
+          type: number
+          nullable: true
+        price_ccy:
+          type: string
+        weight_unit:
+          type: string
+        markup:
+          type: number
+          nullable: true
+          description: Fraction, e.g. 0.15 = 15%
+        dest_code:
+          type: string
+        dest_code_type:
+          $ref: "#/components/schemas/DestCodeType"
+
+    Revision:
+      type: object
+      required: [revision_id, published_at, rate_count]
+      properties:
+        revision_id:
+          type: string
+        published_at:
+          type: string
+          format: date-time
+        published_by:
+          type: string
+          nullable: true
+        supersedes_revision_id:
+          type: string
+          nullable: true
+        rate_count:
+          type: integer
+
+    PublishResult:
+      type: object
+      required: [collection, revision, rates]
+      properties:
+        collection:
+          $ref: "#/components/schemas/RateCardCollection"
+        revision:
+          $ref: "#/components/schemas/Revision"
+        rates:
+          type: array
+          items:
+            $ref: "#/components/schemas/RateRow"
+        event:
+          $ref: "#/components/schemas/DomainEvent"
+
+    DomainEvent:
+      type: object
+      required: [id, tenant_id, type, resource_type, resource_id, created_at]
+      properties:
+        id:
+          type: string
+        tenant_id:
+          type: string
+        type:
+          type: string
+        resource_type:
+          type: string
+        resource_id:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+
+    UpsertOriginRequest:
+      type: object
+      required: [originId, name, countryCode]
+      properties:
+        tenantId:
+          type: string
+        originId:
+          type: string
+        name:
+          type: string
+        countryCode:
+          type: string
+        postalCode:
+          type: string
+        city:
+          type: string
+        stateCode:
+          type: string
+          nullable: true
+        line1:
+          type: string
+        line2:
+          type: string
+          nullable: true
+        isDefault:
+          type: boolean
+
+    UpsertGroupRequest:
+      type: object
+      required: [groupId, name]
+      properties:
+        tenantId:
+          type: string
+        groupId:
+          type: string
+        name:
+          type: string
+        isPublic:
+          type: boolean
+        isDraft:
+          type: boolean
+        collectionType:
+          $ref: "#/components/schemas/CollectionType"
+
+    UpsertCollectionRequest:
+      type: object
+      required: [collectionId, originId, name, vendor, vendorService]
+      properties:
+        tenantId:
+          type: string
+        collectionId:
+          type: string
+        originId:
+          type: string
+        name:
+          type: string
+        vendor:
+          type: string
+        vendorService:
+          type: string
+        collectionType:
+          $ref: "#/components/schemas/CollectionType"
+        packageType:
+          type: string
+          nullable: true
+        isPublic:
+          type: boolean
+        groupId:
+          type: string
+          description: Optional group to link as owned member
+
+    RateRowInput:
+      type: object
+      required: [pricingKind, weightFrom, destCode, destCodeType]
+      properties:
+        pricingKind:
+          $ref: "#/components/schemas/PricingKind"
+        weightFrom:
+          type: number
+        weightTill:
+          type: number
+          nullable: true
+        priceAmt:
+          type: number
+          nullable: true
+        priceCcy:
+          type: string
+        weightUnit:
+          type: string
+        markup:
+          type: number
+          nullable: true
+        destCode:
+          type: string
+        destCodeType:
+          $ref: "#/components/schemas/DestCodeType"
+        vendor:
+          type: string
+          nullable: true
+        vendorService:
+          type: string
+          nullable: true
+
+    ReplaceRowsRequest:
+      type: object
+      required: [rows]
+      properties:
+        tenantId:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/RateRowInput"
+
+    AssignGroupRequest:
+      type: object
+      required: [sourceId, groupId]
+      properties:
+        tenantId:
+          type: string
+        sourceType:
+          type: string
+          default: customer
+        sourceId:
+          type: string
+        groupId:
+          type: string
+
+    QuoteRequest:
+      type: object
+      required: [sourceId, billableWeight, destCountryCode]
+      properties:
+        tenantId:
+          type: string
+        sourceType:
+          type: string
+          default: customer
+        sourceId:
+          type: string
+        billableWeight:
+          type: number
+        destCountryCode:
+          type: string
+        countryCode:
+          type: string
+          description: Alias for destCountryCode
+        zoneCode:
+          type: string
+        originId:
+          type: string
+        vendor:
+          type: string
+        vendorService:
+          type: string
+        packageType:
+          type: string
+          nullable: true
+        credentialQuotes:
+          type: array
+          items:
+            type: object
+            required: [amount, currency]
+            properties:
+              amount:
+                type: number
+              currency:
+                type: string
+        shipTo:
+          type: object
+          additionalProperties: true
+
+    QuoteResult:
+      type: object
+      required: [origin, collection, row, price, rateSource]
+      properties:
+        origin:
+          $ref: "#/components/schemas/ShippingOrigin"
+        collection:
+          $ref: "#/components/schemas/RateCardCollection"
+        row:
+          $ref: "#/components/schemas/RateRow"
+        price:
+          type: object
+          required: [amount, currency, pricingKind]
+          properties:
+            amount:
+              type: number
+            currency:
+              type: string
+            pricingKind:
+              $ref: "#/components/schemas/PricingKind"
+            cost:
+              type: object
+              properties:
+                amount:
+                  type: number
+                currency:
+                  type: string
+        revisionId:
+          type: string
+          nullable: true
+        rateSource:
+          type: string
+          enum: [active, draft]

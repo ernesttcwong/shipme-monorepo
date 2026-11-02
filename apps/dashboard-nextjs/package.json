@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "migrate:strapi-users": "node scripts/migrate-strapi-users.mjs",
     "smoke:rate-cards": "node scripts/smoke-rate-cards.mjs"
   },
@@ -27,6 +29,9 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.11",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^6.4.5",
+    "vitest": "^5.0.5",
+    "yaml": "^2.9.1"
   }
 }

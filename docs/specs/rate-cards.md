@@ -71,12 +71,12 @@ If no credential returns a usable rate, the markup quote fails. Fixed and per-ki
 ```text
 app/api/admin/rate-cards...
   -> api/admin/rate-card-api
-    -> svc/rate-card-svc
-      -> dao/rate-card-*-dao
+  -> svc/rate-card-svc
+      -> dao/rate-cards (memory store in v1; Supabase dao later)
       -> svc/carriers (markup quotes only)
 ```
 
-Pure pricing and row matching live in `svc/rate-cards/pricing.ts` so the worker and the web app share the same rules.
+HTTP paths and schemas are defined in [`packages/openapi/openapi.yaml`](../../packages/openapi/openapi.yaml). Pure pricing and row matching live in `svc/rate-cards/pricing.ts` so the worker and the web app share the same rules.
 
 ### Data
 

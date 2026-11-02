@@ -1,3 +1,4 @@
+import type { Profile } from "@/dao/models/profile";
 import type { Account, Order, RateCard, Shipment } from "./types";
 
 export const shipments: Shipment[] = [
@@ -41,3 +42,49 @@ export const money = (value: number) =>
     currency: "HKD",
     maximumFractionDigits: 0,
   }).format(value);
+
+export const demoTenant = {
+  name: "ShipMe",
+  domain: "ship.shipme.hk",
+  opsDomain: "ops.shipme.hk",
+  supportEmail: "support@shipme.hk",
+};
+
+export const demoProfiles: Record<"admin" | "user", Profile> = {
+  admin: {
+    id: "00000000-0000-0000-0000-000000000001",
+    legacy_strapi_id: null,
+    username: "ops.chan",
+    email: "ops@shipme.hk",
+    display_name: "Karen Chan",
+    provider: "demo",
+    role: "admin",
+    user_type: null,
+    acct_no: null,
+    order_auto_approve: false,
+    config: {},
+    export_to_address_id: null,
+    export_from_address_id: null,
+    blocked: false,
+    created_at: "2026-10-01T00:00:00Z",
+    updated_at: "2026-10-01T00:00:00Z",
+  },
+  user: {
+    id: "00000000-0000-0000-0000-000000000002",
+    legacy_strapi_id: null,
+    username: "maya.chen",
+    email: "maya@northstarlabs.co",
+    display_name: "Maya Chen",
+    provider: "demo",
+    role: "user",
+    user_type: null,
+    acct_no: "ACC-0318",
+    order_auto_approve: true,
+    config: {},
+    export_to_address_id: null,
+    export_from_address_id: null,
+    blocked: false,
+    created_at: "2026-10-01T00:00:00Z",
+    updated_at: "2026-10-01T00:00:00Z",
+  },
+};

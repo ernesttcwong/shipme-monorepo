@@ -1,24 +1,38 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Manrope } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader, Noto_Sans_HK } from "next/font/google";
 import "./globals.css";
 
-const manrope = Manrope({
-  variable: "--font-manrope",
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-plex-sans",
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
 });
 
 const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
-  weight: ["500", "600"],
+  weight: ["400", "500", "600"],
   subsets: ["latin"],
+});
+
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+});
+
+const notoHK = Noto_Sans_HK({
+  variable: "--font-noto-hk",
+  weight: ["400", "500", "700"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "ShipMe Dashboard",
-    template: "%s · ShipMe",
+    default: "zoi3",
+    template: "%s",
   },
-  description: "Shipment ordering and operations workspace.",
+  description: "The operating platform for logistics companies that sell shipping under their own brand.",
 };
 
 export default function RootLayout({
@@ -27,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${manrope.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} ${newsreader.variable} ${notoHK.variable}`}>
       <body>{children}</body>
     </html>
   );

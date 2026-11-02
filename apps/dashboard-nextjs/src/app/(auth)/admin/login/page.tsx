@@ -2,8 +2,8 @@ import { LoginExperience } from "@/components/auth/login-experience";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Admin sign in",
-  description: "Authenticate to the ShipMe operations control system.",
+  title: "Sign in · ShipMe Operations",
+  description: "Sign in to ShipMe Operations.",
 };
 
 export default function AdminLoginPage() {

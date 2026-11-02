@@ -2,7 +2,7 @@ import { LoginExperience } from "@/components/auth/login-experience";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Sign in",
+  title: "Sign in · ShipMe",
   description: "Sign in to your ShipMe customer workspace.",
 };
 

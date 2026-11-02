@@ -1,35 +1,55 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #10213a;
-  --muted: #64748b;
-  --line: #dfe6ee;
-  --canvas: #f3f6f9;
+  /* brand-*: zoi3's own identity. Never themed per tenant. */
+  --brand-stone: #ece8e1;
+  --brand-sheet: #fbfaf7;
+  --brand-forest: #0f2a1f;
+  --brand-copper: #b4572b;
+  --brand-copper-text: #a14e26;
+  --brand-copper-on-dark: #d4764a;
+  --brand-sage: #c9d3c7;
+
+  /* primary-*: the tenant's theme. Defaults to the demo tenant. */
+  --primary: #002d5f;
+  --primary-strong: #001d4a;
+  --primary-soft: #e6edf5;
+  --on-primary: #ffffff;
+
+  /* Neutral surfaces shared by every tenant console. */
+  --ink: #1c1b18;
+  --muted: #6b675f;
+  --line: #e2ded6;
+  --canvas: #f5f3ef;
   --surface: #ffffff;
-  --navy: #001d4a;
-  --navy-light: #002d5f;
-  --orange: #f97316;
-  --orange-dark: #ea580c;
-  --success: #15803d;
-  --warning: #b45309;
-  --danger: #c2413a;
+  --success: #1d6b3a;
+  --warning: #8a5a12;
+  --danger: #a1281c;
 }
 
 @theme inline {
+  --color-brand-stone: var(--brand-stone);
+  --color-brand-sheet: var(--brand-sheet);
+  --color-brand-forest: var(--brand-forest);
+  --color-brand-copper: var(--brand-copper);
+  --color-brand-copper-text: var(--brand-copper-text);
+  --color-brand-copper-on-dark: var(--brand-copper-on-dark);
+  --color-brand-sage: var(--brand-sage);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
-  --color-navy: var(--navy);
-  --color-navy-light: var(--navy-light);
-  --color-brand-orange: var(--orange);
-  --color-brand-orange-dark: var(--orange-dark);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --font-sans: var(--font-manrope);
-  --font-mono: var(--font-plex-mono);
+  --font-sans: var(--font-plex-sans), var(--font-noto-hk), sans-serif;
+  --font-mono: var(--font-plex-mono), monospace;
+  --font-serif: var(--font-newsreader), serif;
 }
 
 * {
@@ -44,7 +64,7 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--ink);
-  font-family: var(--font-manrope), sans-serif;
+  font-family: var(--font-plex-sans), var(--font-noto-hk), sans-serif;
 }
 
 button,
@@ -52,7 +72,7 @@ a,
 input,
 select,
 textarea {
-  outline-color: var(--orange);
+  outline-color: var(--primary);
 }
 
 button,
@@ -61,86 +81,61 @@ a {
 }
 
 ::selection {
-  background: #fed7aa;
-  color: var(--navy);
-}
-
-.route-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-.admin-light-grid {
-  background-image:
-    linear-gradient(rgba(0, 45, 95, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 45, 95, 0.035) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background: var(--primary-soft);
+  color: var(--ink);
 }
 
 .panel {
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 6px;
   background: var(--surface);
-  box-shadow: 0 12px 35px rgba(15, 35, 64, 0.055);
 }
 
-.admin-console {
-  --line: #cbd5e1;
-  --canvas: #f1f5f9;
-  background-color: #f1f5f9;
-  background-image:
-    linear-gradient(rgba(15, 35, 64, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15, 35, 64, 0.025) 1px, transparent 1px);
-  background-size: 32px 32px;
+.field-grid {
+  display: grid;
+  border: 1.5px solid var(--ink);
+  background: var(--surface);
 }
 
-.admin-console .panel {
-  border-color: #c4ced9;
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(7, 17, 31, 0.08);
+.field-grid > * {
+  padding: 10px 12px;
 }
 
-.admin-console .admin-service-panel {
-  border-color: #bfdbfe;
-  background: rgba(239, 246, 255, 0.78);
+.field-grid > * + * {
+  border-left: 1.5px solid var(--ink);
 }
 
-.admin-console main h1 {
-  font-family: var(--font-plex-mono), monospace;
-  font-size: clamp(1.35rem, 2vw, 1.75rem);
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
+.double-rule {
+  border-bottom: 3px double currentColor;
 }
 
-.admin-console table thead {
-  border-block: 1px solid #c4ced9;
-  background: #dce3ea;
-  color: #475569;
+.panel table thead {
+  border-block: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--muted);
   font-family: var(--font-plex-mono), monospace;
 }
 
-.admin-console table tbody tr:hover {
-  background: #f1f5f9;
+.panel table tbody tr:hover {
+  background: var(--canvas);
 }
 
 .page-enter {
-  animation: page-enter 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .stagger > * {
-  animation: page-enter 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.stagger > *:nth-child(2) { animation-delay: 60ms; }
-.stagger > *:nth-child(3) { animation-delay: 120ms; }
-.stagger > *:nth-child(4) { animation-delay: 180ms; }
+.stagger > *:nth-child(2) { animation-delay: 50ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 150ms; }
 
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;

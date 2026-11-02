@@ -32,24 +32,24 @@ export function ShipmentTable() {
     <div>
       <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row">
         <label className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={16} />
           <input
             value={query}
             onChange={(event) => { setQuery(event.target.value); setPage(1); }}
             placeholder="Search tracking, destination or carrier"
-            className="h-10 w-full rounded-xl border border-line bg-white pl-9 pr-3 text-xs focus:border-brand-orange focus:ring-2 focus:ring-orange-100"
+            className="h-10 w-full rounded-md border border-line bg-white pl-9 pr-3 text-xs focus:border-primary focus:ring-2 focus:ring-primary-soft"
           />
         </label>
         <label className="relative">
-          <SlidersHorizontal className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
-          <select value={status} onChange={(event) => updateStatus(event.target.value)} className="h-10 min-w-44 rounded-xl border border-line bg-white pl-9 pr-3 text-xs font-semibold">
+          <SlidersHorizontal className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={15} />
+          <select value={status} onChange={(event) => updateStatus(event.target.value)} className="h-10 min-w-44 rounded-md border border-line bg-white pl-9 pr-3 text-xs font-semibold">
             {["All", "In transit", "Delivered", "Pending approval", "Exception", "Draft"].map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[780px] text-left">
-          <thead className="bg-slate-50 text-[10px] uppercase tracking-[0.12em] text-muted">
+          <thead className="bg-stone-50 text-[10px] uppercase tracking-[0.12em] text-muted">
             <tr>
               <th className="px-5 py-3 font-bold">Shipment</th>
               <th className="px-4 py-3 font-bold">Destination</th>
@@ -61,23 +61,23 @@ export function ShipmentTable() {
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((shipment) => (
-              <tr key={shipment.id} className="text-xs transition hover:bg-slate-50/80">
+              <tr key={shipment.id} className="text-xs transition hover:bg-stone-50/80">
                 <td className="px-5 py-4">
-                  <p className="font-mono font-semibold text-navy">{shipment.id}</p>
+                  <p className="font-mono font-semibold text-ink">{shipment.id}</p>
                   <p className="mt-1 text-[10px] text-muted">{shipment.tracking}</p>
                 </td>
                 <td className="px-4 py-4 font-semibold text-ink">{shipment.destination}</td>
                 <td className="px-4 py-4"><p className="font-semibold">{shipment.carrier}</p><p className="mt-0.5 text-[10px] text-muted">{shipment.service}</p></td>
                 <td className="px-4 py-4"><Badge>{shipment.status}</Badge></td>
                 <td className="px-4 py-4 text-muted">{shipment.eta}</td>
-                <td className="px-5 py-4 text-right font-mono font-semibold text-navy">{money(shipment.amount)}</td>
+                <td className="px-5 py-4 text-right font-mono font-semibold text-ink">{money(shipment.amount)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         {rows.length === 0 && (
           <div className="grid min-h-48 place-items-center px-4 text-center">
-            <div><p className="font-bold text-navy">No shipments found</p><p className="mt-1 text-xs text-muted">Try adjusting your search or status filter.</p></div>
+            <div><p className="font-bold text-ink">No shipments found</p><p className="mt-1 text-xs text-muted">Try adjusting your search or status filter.</p></div>
           </div>
         )}
       </div>

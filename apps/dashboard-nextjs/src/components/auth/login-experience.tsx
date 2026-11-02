@@ -1,18 +1,8 @@
 "use client";
 
-import {
-  ArrowRight,
-  Boxes,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  KeyRound,
-  LockKeyhole,
-  Mail,
-  MapPin,
-  PackageCheck,
-  ShieldCheck,
-} from "lucide-react";
+import { Zoi3Wordmark } from "@/components/brand/zoi3-wordmark";
+import { demoTenant } from "@/lib/demo-data";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -24,7 +14,6 @@ export function LoginExperience({ mode }: { mode: "customer" | "admin" }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,151 +26,120 @@ export function LoginExperience({ mode }: { mode: "customer" | "admin" }) {
       setMessage("Password must contain at least 6 characters.");
       return;
     }
-    setLoading(true);
-    window.setTimeout(() => router.push(admin ? "/admin" : "/dashboard"), 550);
+    router.push(admin ? "/admin" : "/dashboard");
   }
+
+  const form = (
+    <LoginForm
+      admin={admin}
+      email={email}
+      password={password}
+      showPassword={showPassword}
+      message={message}
+      onEmail={setEmail}
+      onPassword={setPassword}
+      onTogglePassword={() => setShowPassword((value) => !value)}
+      onSubmit={submit}
+      onForgot={() => setMessage(admin ? "Ask your workspace owner to reset your access." : "Password recovery is not connected in this preview.")}
+    />
+  );
 
   if (admin) {
     return (
-      <main className="admin-light-grid min-h-screen bg-slate-50 px-4 py-8 text-ink sm:px-6">
-        <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col">
-          <header className="flex items-center justify-between border-b border-slate-200 pb-5">
-            <Brand admin />
-            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-700">
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-              Identity gateway online
+      <main className="flex min-h-screen flex-col bg-canvas px-5 py-6 text-ink">
+        <header className="mx-auto flex w-full max-w-5xl items-center justify-between">
+          <TenantBrand href="/admin/login" label="Operations" />
+          <span className="font-mono text-[10.5px] text-muted">{demoTenant.opsDomain}</span>
+        </header>
+
+        <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-12 py-10 lg:grid-cols-[1fr_400px]">
+          <section className="hidden lg:block">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">Operator sign in</p>
+            <h1 className="mt-4 max-w-md text-[34px] font-semibold leading-[1.15] tracking-[-0.025em]">
+              Orders, rate cards and month-end billing for {demoTenant.name}.
+            </h1>
+            <div className="field-grid mt-10 max-w-md grid-cols-3 font-mono text-xs">
+              <div><b className="block text-[9.5px] font-medium uppercase text-muted">Pending</b><span className="text-xl font-semibold">03</span></div>
+              <div><b className="block text-[9.5px] font-medium uppercase text-muted">Today</b><span className="text-xl font-semibold">47</span></div>
+              <div><b className="block text-[9.5px] font-medium uppercase text-muted">Margin MTD</b><span className="text-xl font-semibold">19.0%</span></div>
             </div>
-          </header>
+          </section>
 
-          <div className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-[1fr_440px]">
-            <section className="hidden max-w-xl lg:block">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-orange">Restricted operations system</p>
-              <h1 className="mt-5 font-mono text-4xl font-semibold uppercase leading-[1.12] tracking-[-0.06em] text-navy">
-                Control every<br />shipment decision.
-              </h1>
-              <p className="mt-5 max-w-md text-sm leading-7 text-slate-600">
-                Secure access for approvals, commercial rates, customer accounts, and network exceptions.
-              </p>
-              <div className="mt-10 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200">
-                {[
-                  ["HKG-OPS-01", "Primary node"],
-                  ["24 / 7", "Monitoring"],
-                  ["TLS 1.3", "Secure link"],
-                ].map(([value, label]) => (
-                  <div key={value} className="bg-white p-4">
-                    <p className="font-mono text-sm font-semibold text-navy">{value}</p>
-                    <p className="mt-1 text-[10px] uppercase tracking-wider text-slate-400">{label}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,35,64,.08)] sm:p-8">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-brand-orange">Operator authentication</p>
-                  <h2 className="mt-2 font-mono text-xl font-semibold uppercase text-navy">Admin sign in</h2>
-                </div>
-                <span className="grid size-10 place-items-center rounded-md bg-orange-50 text-brand-orange"><ShieldCheck size={20} /></span>
-              </div>
-              <LoginForm
-                admin
-                email={email}
-                password={password}
-                showPassword={showPassword}
-                message={message}
-                loading={loading}
-                onEmail={setEmail}
-                onPassword={setPassword}
-                onTogglePassword={() => setShowPassword((value) => !value)}
-                onSubmit={submit}
-                onForgot={() => setMessage("Contact your system administrator to reset access.")}
-              />
-            </section>
-          </div>
-
-          <footer className="flex justify-between border-t border-slate-200 pt-4 font-mono text-[9px] uppercase tracking-wider text-slate-400">
-            <span>ShipMe operations control</span><span>Authorized personnel only</span>
-          </footer>
+          <section className="rounded-md border border-line bg-surface p-7">
+            <h2 className="text-lg font-semibold">Sign in to Operations</h2>
+            <p className="mt-1 text-[13px] text-muted">Staff accounts only.</p>
+            {form}
+          </section>
         </div>
+
+        <footer className="mx-auto flex w-full max-w-5xl items-baseline justify-between border-t border-line pt-4 text-[11px] text-muted">
+          <span>© 2026 {demoTenant.name}</span>
+          <span className="flex items-baseline gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em]">Console by</span>
+            <Zoi3Wordmark className="text-[15px] text-ink" rule={false} />
+          </span>
+        </footer>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-white text-ink lg:grid lg:grid-cols-[1.05fr_.95fr]">
-      <section className="relative hidden overflow-hidden bg-blue-50 p-12 lg:flex lg:flex-col">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(249,115,22,.13),transparent_25%),radial-gradient(circle_at_85%_75%,rgba(0,45,95,.12),transparent_28%)]" />
-        <div className="admin-light-grid absolute inset-0 opacity-60" />
-        <div className="relative"><Brand /></div>
-        <div className="relative my-auto max-w-xl">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-orange">Your shipping workspace</p>
-          <h1 className="mt-5 text-5xl font-extrabold leading-[1.08] tracking-[-0.055em] text-navy">From your door<br />to anywhere.</h1>
-          <p className="mt-5 max-w-md text-base leading-7 text-slate-600">Book international shipments, compare trusted carriers, and follow every delivery from one calm workspace.</p>
-          <div className="mt-10 space-y-4">
+    <main className="min-h-screen bg-surface text-ink lg:grid lg:grid-cols-[1fr_1fr]">
+      <section className="hidden flex-col justify-between bg-primary p-12 text-on-primary lg:flex">
+        <TenantBrand href="/login" label="Shipping" inverse />
+        <div className="max-w-md">
+          <h1 className="text-[40px] font-semibold leading-[1.1] tracking-[-0.03em]">Book, track and pay for every shipment in one place.</h1>
+          <div className="mt-10 grid grid-cols-3 border border-on-primary/30 font-mono text-xs">
             {[
-              [PackageCheck, "One workspace for every shipment"],
-              [MapPin, "Clear tracking from pickup to delivery"],
-              [CheckCircle2, "Transparent rates before you book"],
-            ].map(([Icon, text]) => (
-              <div key={String(text)} className="flex items-center gap-3 text-sm font-semibold text-navy">
-                <span className="grid size-9 place-items-center rounded-xl bg-white text-brand-orange shadow-sm"><Icon size={17} /></span>
-                {String(text)}
+              ["AWB", "6000 2210 3871"],
+              ["Route", "HKG → LAX"],
+              ["Status", "Delivered"],
+            ].map(([label, value], index) => (
+              <div key={label} className={`p-3 ${index > 0 ? "border-l border-on-primary/30" : ""}`}>
+                <b className="block text-[9.5px] font-medium uppercase opacity-70">{label}</b>
+                {value}
               </div>
             ))}
           </div>
         </div>
-        <p className="relative text-xs text-slate-400">ShipMe · International delivery made simple</p>
+        <p className="text-xs opacity-70">{demoTenant.name} · International shipping from Hong Kong</p>
       </section>
 
       <section className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-10">
-        <div className="w-full max-w-md">
-          <div className="mb-10 lg:hidden"><Brand /></div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-orange">Welcome back</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.04em] text-navy">Sign in to ShipMe</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">Access your shipments, quotes, and delivery activity.</p>
-          <LoginForm
-            email={email}
-            password={password}
-            showPassword={showPassword}
-            message={message}
-            loading={loading}
-            onEmail={setEmail}
-            onPassword={setPassword}
-            onTogglePassword={() => setShowPassword((value) => !value)}
-            onSubmit={submit}
-            onForgot={() => setMessage("Password recovery is not connected in this demo.")}
-          />
-          <p className="mt-8 text-center text-xs text-slate-400">Need help? <a className="font-bold text-navy hover:text-brand-orange" href="mailto:support@shipme.hk">Contact support</a></p>
+        <div className="w-full max-w-sm">
+          <div className="mb-10 lg:hidden"><TenantBrand href="/login" label="Shipping" /></div>
+          <h2 className="text-2xl font-semibold tracking-[-0.02em]">Sign in to {demoTenant.name}</h2>
+          <p className="mt-1.5 text-[13px] text-muted">Your shipments, quotes and invoices.</p>
+          {form}
+          <p className="mt-8 text-center text-xs text-muted">
+            Need help? <a className="font-semibold text-ink underline underline-offset-4" href={`mailto:${demoTenant.supportEmail}`}>{demoTenant.supportEmail}</a>
+          </p>
         </div>
       </section>
     </main>
   );
 }
 
-function Brand({ admin = false }: { admin?: boolean }) {
+function TenantBrand({ href, label, inverse = false }: { href: string; label: string; inverse?: boolean }) {
   return (
-    <Link href={admin ? "/admin/login" : "/login"} className="inline-flex items-center gap-3">
-      <span className={`grid size-10 place-items-center text-white ${admin ? "rounded-md bg-brand-orange" : "rounded-xl bg-brand-orange shadow-[0_8px_20px_rgba(249,115,22,.2)]"}`}>
-        <Boxes size={21} />
+    <Link href={href} className="inline-flex items-center gap-2.5">
+      <span className={`grid size-8 place-items-center rounded-md text-sm font-bold ${inverse ? "bg-on-primary text-primary" : "bg-primary text-on-primary"}`}>
+        {demoTenant.name.slice(0, 1)}
       </span>
       <span>
-        <span className={`block font-extrabold text-navy ${admin ? "font-mono text-sm uppercase tracking-[0.12em]" : "text-lg tracking-[-0.04em]"}`}>
-          {admin ? "ShipMe // OPS" : <>ShipMe<span className="text-brand-orange">.</span></>}
-        </span>
-        <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-slate-400">{admin ? "Identity gateway" : "Workspace"}</span>
+        <span className="block text-[15px] font-semibold leading-tight">{demoTenant.name}</span>
+        <span className={`block font-mono text-[9.5px] uppercase tracking-[0.14em] ${inverse ? "opacity-70" : "text-muted"}`}>{label}</span>
       </span>
     </Link>
   );
 }
 
 type LoginFormProps = {
-  admin?: boolean;
+  admin: boolean;
   email: string;
   password: string;
   showPassword: boolean;
   message: string;
-  loading: boolean;
   onEmail: (value: string) => void;
   onPassword: (value: string) => void;
   onTogglePassword: () => void;
@@ -190,49 +148,44 @@ type LoginFormProps = {
 };
 
 function LoginForm(props: LoginFormProps) {
+  const input = "h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-stone-400 focus:border-primary focus:ring-2 focus:ring-primary-soft";
   return (
-    <form className="mt-8 space-y-5" onSubmit={props.onSubmit} noValidate>
-      <label className="grid gap-2 text-xs font-bold text-slate-700">
-        {props.admin ? "Operator email" : "Email address"}
-        <span className="relative">
-          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
-          <input
-            value={props.email}
-            onChange={(event) => props.onEmail(event.target.value)}
-            type="email"
-            autoComplete="email"
-            placeholder={props.admin ? "operator@shipme.hk" : "you@company.com"}
-            className={`h-11 w-full border border-slate-200 bg-white pl-10 pr-3 text-sm font-normal text-navy placeholder:text-slate-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-100 ${props.admin ? "rounded-md" : "rounded-xl"}`}
-          />
-        </span>
+    <form className="mt-7 space-y-4" onSubmit={props.onSubmit} noValidate>
+      <label className="grid gap-1.5 text-xs font-medium">
+        Email
+        <input
+          value={props.email}
+          onChange={(event) => props.onEmail(event.target.value)}
+          type="email"
+          autoComplete="email"
+          placeholder={props.admin ? `you@${demoTenant.supportEmail.split("@")[1]}` : "you@company.com"}
+          className={input}
+        />
       </label>
-      <label className="grid gap-2 text-xs font-bold text-slate-700">
-        Password
+      <div className="grid gap-1.5 text-xs font-medium">
+        <span className="flex justify-between">
+          <label htmlFor="login-password">Password</label>
+          <button type="button" onClick={props.onForgot} className="font-medium text-muted hover:text-ink">Forgot?</button>
+        </span>
         <span className="relative">
-          <LockKeyhole className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
           <input
+            id="login-password"
             value={props.password}
             onChange={(event) => props.onPassword(event.target.value)}
             type={props.showPassword ? "text" : "password"}
             autoComplete="current-password"
-            placeholder="Enter your password"
-            className={`h-11 w-full border border-slate-200 bg-white pl-10 pr-11 text-sm font-normal text-navy placeholder:text-slate-400 focus:border-orange-300 focus:ring-2 focus:ring-orange-100 ${props.admin ? "rounded-md" : "rounded-xl"}`}
+            className={`${input} pr-10`}
           />
-          <button type="button" onClick={props.onTogglePassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy" aria-label={props.showPassword ? "Hide password" : "Show password"}>
-            {props.showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+          <button type="button" onClick={props.onTogglePassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-ink" aria-label={props.showPassword ? "Hide password" : "Show password"}>
+            {props.showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </span>
-      </label>
-      <div className="flex items-center justify-between text-xs">
-        <label className="flex items-center gap-2 font-medium text-slate-600"><input type="checkbox" className="size-4 accent-orange-500" /> Remember me</label>
-        <button type="button" onClick={props.onForgot} className="font-bold text-navy hover:text-brand-orange">Forgot password?</button>
       </div>
-      {props.message && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{props.message}</p>}
-      <button disabled={props.loading} className={`flex h-11 w-full items-center justify-center gap-2 bg-brand-orange px-4 text-sm font-bold text-white transition hover:bg-brand-orange-dark disabled:opacity-60 ${props.admin ? "rounded-md font-mono uppercase tracking-wide" : "rounded-xl"}`}>
-        {props.loading ? "Opening workspace…" : props.admin ? "Authenticate" : "Sign in"}
-        {!props.loading && (props.admin ? <KeyRound size={16} /> : <ArrowRight size={16} />)}
+      {props.message && <p role="alert" className="rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs font-medium text-warning">{props.message}</p>}
+      <button className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-strong">
+        Sign in <ArrowRight size={15} />
       </button>
-      <p className="text-center text-[10px] leading-4 text-slate-400">Demo access · credentials are validated locally and are not authenticated.</p>
+      <p className="text-center font-mono text-[10px] text-muted">Preview · any email and a 6-character password</p>
     </form>
   );
 }

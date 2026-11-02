@@ -1,18 +1,17 @@
-"use client";
-
 import { DashboardShell } from "@/components/dashboard-shell";
-import { usePathname } from "next/navigation";
+import { demoProfiles } from "@/lib/demo-data";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "ShipMe Operations" };
 
 export default function AdminDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-
-  if (pathname === "/admin/login") {
-    return children;
-  }
-
-  return <DashboardShell mode="admin">{children}</DashboardShell>;
+  return (
+    <DashboardShell mode="admin" profile={demoProfiles.admin}>
+      {children}
+    </DashboardShell>
+  );
 }

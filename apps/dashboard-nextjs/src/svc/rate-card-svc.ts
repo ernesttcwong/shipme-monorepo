@@ -1,6 +1,5 @@
-import { rateCardDao } from "@/dao/rate-card-dao";
-import type { RateCardRowRecord } from "@/dao/models/rate-card";
-import { createServerSupabaseClient } from "@/integration/supabase/server";
+import { rateCardMemoryStore as store } from "@/dao/rate-cards/memory-store";
+import type { DraftRateRow, PublishedRateRow } from "@/dao/rate-cards/types";
 import { AppError } from "@/utils/common/app-error";
 import { getCarrier, isCarrierId } from "./carriers/carrier";
 import { credentialFromEnv, credentialStatus } from "./carriers/credentials";
@@ -13,9 +12,9 @@ import type {
   RateCardRow,
 } from "./rate-cards/types";
 
-function toDomainRow(row: RateCardRowRecord): RateCardRow {
+function toDomainRow(row: DraftRateRow | PublishedRateRow): RateCardRow {
   return {
-    id: row.id,
+    id: "rate_id" in row ? row.rate_id : row.id,
     collectionId: row.collection_id,
     pricingKind: row.pricing_kind,
     weightFrom: row.weight_from,
@@ -32,8 +31,7 @@ function toDomainRow(row: RateCardRowRecord): RateCardRow {
 }
 
 export async function listShippingOrigins(tenantId: string) {
-  const client = await createServerSupabaseClient();
-  return rateCardDao.listOrigins(client, tenantId);
+  return store.listOrigins(tenantId);
 }
 
 export async function upsertShippingOrigin(input: {
@@ -48,13 +46,11 @@ export async function upsertShippingOrigin(input: {
   line2?: string | null;
   isDefault?: boolean;
 }) {
-  const client = await createServerSupabaseClient();
-  return rateCardDao.upsertOrigin(client, input);
+  return store.upsertOrigin(input);
 }
 
 export async function listRateCardGroups(tenantId: string) {
-  const client = await createServerSupabaseClient();
-  return rateCardDao.listGroups(client, tenantId);
+  return store.listGroups(tenantId);
 }
 
 export async function upsertRateCardGroup(input: {
@@ -65,13 +61,14 @@ export async function upsertRateCardGroup(input: {
   isDraft?: boolean;
   collectionType?: "freight" | "total";
 }) {
-  const client = await createServerSupabaseClient();
-  return rateCardDao.upsertGroup(client, input);
+  return store.upsertGroup(input);
 }
 
-export async function listRateCardCollections(tenantId: string, originId?: string) {
-  const client = await createServerSupabaseClient();
-  return rateCardDao.listCollections(client, tenantId, originId);
+export async function listRateCardCollections(
+  tenantId: string,
+  originId?: string,
+) {
+  return store.listCollections(tenantId, originId);
 }
 
 export async function upsertRateCardCollection(input: {
@@ -86,14 +83,13 @@ export async function upsertRateCardCollection(input: {
   isPublic?: boolean;
   groupId?: string;
 }) {
-  const client = await createServerSupabaseClient();
-  const origin = await rateCardDao.findOrigin(client, input.tenantId, input.originId);
+  const origin = await store.findOrigin(input.tenantId, input.originId);
   if (!origin) {
     throw new AppError(400, "UNKNOWN_ORIGIN", `Unknown origin: ${input.originId}`);
   }
-  const collection = await rateCardDao.upsertCollection(client, input);
+  const collection = await store.upsertCollection(input);
   if (input.groupId) {
-    await rateCardDao.linkCollectionToGroup(client, {
+    await store.linkCollectionToGroup({
       tenantId: input.tenantId,
       groupId: input.groupId,
       collectionId: input.collectionId,
@@ -103,9 +99,28 @@ export async function upsertRateCardCollection(input: {
   return collection;
 }
 
-export async function listRateCardRows(tenantId: string, collectionId: string) {
-  const client = await createServerSupabaseClient();
-  return rateCardDao.listRows(client, tenantId, collectionId);
+export async function listRateCardRows(
+  tenantId: string,
+  collectionId: string,
+  opts?: { revisionId?: string; source?: "draft" | "active" },
+) {
+  const collection = await store.findCollection(tenantId, collectionId);
+  if (!collection) {
+    throw new AppError(404, "COLLECTION_NOT_FOUND", "Unknown collection.");
+  }
+
+  if (opts?.revisionId) {
+    return store.listPublishedRates(tenantId, collectionId, opts.revisionId);
+  }
+  if (opts?.source === "active") {
+    if (!collection.active_revision_id) return [] as PublishedRateRow[];
+    return store.listPublishedRates(
+      tenantId,
+      collectionId,
+      collection.active_revision_id,
+    );
+  }
+  return store.listDraftRates(tenantId, collectionId);
 }
 
 export async function replaceRateCardRows(input: {
@@ -125,9 +140,14 @@ export async function replaceRateCardRows(input: {
     vendorService?: string | null;
   }>;
 }) {
-  const client = await createServerSupabaseClient();
-  return rateCardDao.replaceRows(
-    client,
+  const collection = await store.findCollection(
+    input.tenantId,
+    input.collectionId,
+  );
+  if (!collection) {
+    throw new AppError(404, "COLLECTION_NOT_FOUND", "Unknown collection.");
+  }
+  return store.replaceDraftRates(
     input.tenantId,
     input.collectionId,
     input.rows.map((row) => ({
@@ -147,19 +167,29 @@ export async function replaceRateCardRows(input: {
   );
 }
 
+export async function listRateCardRevisions(
+  tenantId: string,
+  collectionId: string,
+) {
+  return store.listRevisions(tenantId, collectionId);
+}
+
+export async function publishRateCardCollection(input: {
+  tenantId: string;
+  collectionId: string;
+  publishedBy?: string | null;
+}) {
+  return store.publishCollection(input);
+}
+
 export async function assignRateCardGroup(input: {
   tenantId: string;
   sourceType: string;
   sourceId: string;
   groupId: string;
 }) {
-  const client = await createServerSupabaseClient();
-  const members = await rateCardDao.listMembers(
-    client,
-    input.tenantId,
-    input.groupId,
-  );
-  await rateCardDao.assignGroup(client, {
+  const members = await store.listMembers(input.tenantId, input.groupId);
+  await store.assignGroup({
     ...input,
     collectionIds: members.map((member) => member.collection_id),
   });
@@ -172,16 +202,22 @@ export async function unassignRateCardGroup(input: {
   sourceId: string;
   groupId: string;
 }) {
-  const client = await createServerSupabaseClient();
-  const members = await rateCardDao.listMembers(
-    client,
-    input.tenantId,
-    input.groupId,
-  );
-  await rateCardDao.unassignGroup(client, {
+  const members = await store.listMembers(input.tenantId, input.groupId);
+  await store.unassignGroup({
     ...input,
     collectionIds: members.map((member) => member.collection_id),
   });
+}
+
+export async function listRateCardGroupMembers(
+  tenantId: string,
+  groupId: string,
+) {
+  return store.listMembers(tenantId, groupId);
+}
+
+export async function listDomainEvents(tenantId: string, resourceId?: string) {
+  return store.listEvents(tenantId, resourceId);
 }
 
 export async function quoteFromRateCards(input: {
@@ -198,10 +234,9 @@ export async function quoteFromRateCards(input: {
   credentialQuotes?: MoneyQuote[];
   shipTo?: Address;
 }) {
-  const client = await createServerSupabaseClient();
   const origin = input.originId
-    ? await rateCardDao.findOrigin(client, input.tenantId, input.originId)
-    : await rateCardDao.findDefaultOrigin(client, input.tenantId);
+    ? await store.findOrigin(input.tenantId, input.originId)
+    : await store.findDefaultOrigin(input.tenantId);
   if (!origin) {
     throw new AppError(
       400,
@@ -210,14 +245,12 @@ export async function quoteFromRateCards(input: {
     );
   }
 
-  const assignments = await rateCardDao.listAssignmentsForSource(
-    client,
+  const assignments = await store.listAssignmentsForSource(
     input.tenantId,
     input.sourceType,
     input.sourceId,
   );
-  let collections = await rateCardDao.listCollections(
-    client,
+  let collections = await store.listCollections(
     input.tenantId,
     origin.origin_id,
   );
@@ -250,9 +283,23 @@ export async function quoteFromRateCards(input: {
   }
 
   for (const collection of collections) {
-    const rows = (
-      await rateCardDao.listRows(client, input.tenantId, collection.collection_id)
-    ).map(toDomainRow);
+    let rateSource: "active" | "draft" = "draft";
+    let rows: RateCardRow[] = [];
+    if (collection.active_revision_id) {
+      rows = (
+        await store.listPublishedRates(
+          input.tenantId,
+          collection.collection_id,
+          collection.active_revision_id,
+        )
+      ).map(toDomainRow);
+      rateSource = "active";
+    } else {
+      rows = (
+        await store.listDraftRates(input.tenantId, collection.collection_id)
+      ).map(toDomainRow);
+    }
+
     const matched = matchRateCardRow(rows, {
       billableWeight: input.billableWeight,
       countryCode: input.destCountryCode,
@@ -282,6 +329,8 @@ export async function quoteFromRateCards(input: {
         collection,
         row: matched,
         price,
+        revisionId: collection.active_revision_id,
+        rateSource,
       };
     } catch (error) {
       if (matched.pricingKind === "markup") throw error;

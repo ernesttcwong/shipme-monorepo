@@ -1,10 +1,14 @@
 import { asArray, asNumber, asRecord, asString } from "@/integration/carrier-http";
 import {
   assignRateCardGroup,
+  listDomainEvents,
   listRateCardCollections,
+  listRateCardGroupMembers,
   listRateCardGroups,
+  listRateCardRevisions,
   listRateCardRows,
   listShippingOrigins,
+  publishRateCardCollection,
   quoteFromRateCards,
   replaceRateCardRows,
   unassignRateCardGroup,
@@ -14,6 +18,8 @@ import {
 } from "@/svc/rate-card-svc";
 import type { DestCodeType, PricingKind } from "@/svc/rate-cards/types";
 import { AppError, errorResponse } from "@/utils/common/app-error";
+
+const DEFAULT_TENANT_ID = process.env.DEFAULT_TENANT_ID || "local";
 
 export async function listShippingOriginsApi(request: Request) {
   try {
@@ -90,6 +96,19 @@ export async function upsertRateCardGroupApi(request: Request) {
   }
 }
 
+export async function listRateCardGroupMembersApi(
+  request: Request,
+  groupId: string,
+) {
+  try {
+    const tenantId = requireTenantId(request);
+    const members = await listRateCardGroupMembers(tenantId, groupId);
+    return Response.json({ data: { members } });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
 export async function listRateCardCollectionsApi(request: Request) {
   try {
     const url = new URL(request.url);
@@ -141,9 +160,19 @@ export async function listRateCardRowsApi(
   collectionId: string,
 ) {
   try {
+    const url = new URL(request.url);
     const tenantId = requireTenantId(request);
-    const rows = await listRateCardRows(tenantId, collectionId);
-    return Response.json({ data: { rows } });
+    const revisionId = url.searchParams.get("revisionId") ?? undefined;
+    const sourceParam = url.searchParams.get("source");
+    const source =
+      sourceParam === "active" || sourceParam === "draft"
+        ? sourceParam
+        : "draft";
+    const rows = await listRateCardRows(tenantId, collectionId, {
+      revisionId,
+      source: revisionId ? undefined : source,
+    });
+    return Response.json({ data: { rows, source: revisionId ? "revision" : source } });
   } catch (error) {
     return errorResponse(error);
   }
@@ -196,6 +225,37 @@ export async function replaceRateCardRowsApi(
   }
 }
 
+export async function listRateCardRevisionsApi(
+  request: Request,
+  collectionId: string,
+) {
+  try {
+    const tenantId = requireTenantId(request);
+    const revisions = await listRateCardRevisions(tenantId, collectionId);
+    return Response.json({ data: { revisions } });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function publishRateCardCollectionApi(
+  request: Request,
+  collectionId: string,
+) {
+  try {
+    const body = asRecord(await readJson(request));
+    const tenantId = requireTenantId(request, body);
+    const result = await publishRateCardCollection({
+      tenantId,
+      collectionId,
+      publishedBy: asString(body.publishedBy) ?? null,
+    });
+    return Response.json({ data: result });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
 export async function assignRateCardGroupApi(request: Request) {
   try {
     const body = asRecord(await readJson(request));
@@ -230,6 +290,18 @@ export async function unassignRateCardGroupApi(request: Request) {
     }
     await unassignRateCardGroup({ tenantId, sourceType, sourceId, groupId });
     return Response.json({ data: { ok: true } });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function listDomainEventsApi(request: Request) {
+  try {
+    const url = new URL(request.url);
+    const tenantId = requireTenantId(request);
+    const resourceId = url.searchParams.get("resourceId") ?? undefined;
+    const events = await listDomainEvents(tenantId, resourceId);
+    return Response.json({ data: { events } });
   } catch (error) {
     return errorResponse(error);
   }
@@ -306,15 +378,7 @@ function requireTenantId(request: Request, body?: Record<string, unknown>) {
   const fromQuery = new URL(request.url).searchParams.get("tenantId");
   const fromBody = body ? asString(body.tenantId) : undefined;
   const fromHeader = request.headers.get("x-tenant-id");
-  const tenantId = fromBody || fromQuery || fromHeader;
-  if (!tenantId) {
-    throw new AppError(
-      400,
-      "INVALID_REQUEST",
-      "tenantId is required (body, query, or x-tenant-id).",
-    );
-  }
-  return tenantId;
+  return fromBody || fromQuery || fromHeader || DEFAULT_TENANT_ID;
 }
 
 async function readJson(request: Request): Promise<unknown> {

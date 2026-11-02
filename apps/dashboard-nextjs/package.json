@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "migrate:strapi-users": "node scripts/migrate-strapi-users.mjs"
+    "migrate:strapi-users": "node scripts/migrate-strapi-users.mjs",
+    "smoke:rate-cards": "node scripts/smoke-rate-cards.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
